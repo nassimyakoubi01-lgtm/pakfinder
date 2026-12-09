@@ -47,17 +47,40 @@ fun App(state: AppState = remember { AppState() }) {
             }
         }
 
+        val inMain = state.screen == Screen.MAP || state.screen == Screen.HISTORY
         Scaffold(
             scaffoldState = scaffoldState,
+            bottomBar = { if (inMain) NavBar(state) }
         ) { padding ->
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when (state.screen) {
                     Screen.MAP -> MapScreen(state)
                     Screen.REPORT -> ReportScreen(state)
                     Screen.FILTERS -> FiltersScreen(state)
+                    Screen.HISTORY -> HistoryScreen(state)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NavBar(state: AppState) {
+    BottomNavigation(backgroundColor = Color.White, contentColor = Palette.Muted) {
+        BottomNavigationItem(
+            selected = state.screen == Screen.MAP,
+            onClick = { state.screen = Screen.MAP },
+            icon = { Icon(Icons.Filled.Map, contentDescription = null) },
+            label = { Text("Carte") },
+            selectedContentColor = Palette.Blue
+        )
+        BottomNavigationItem(
+            selected = state.screen == Screen.HISTORY,
+            onClick = { state.screen = Screen.HISTORY },
+            icon = { Icon(Icons.Filled.History, contentDescription = null) },
+            label = { Text("Historique") },
+            selectedContentColor = Palette.Blue
+        )
     }
 }
 

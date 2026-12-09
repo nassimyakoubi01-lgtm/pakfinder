@@ -13,7 +13,7 @@ const val TAP_RADIUS = 28f
 const val MIN_ZOOM = 0.15f
 const val MAX_ZOOM = 2.0f
 
-enum class Screen { MAP, REPORT, FILTERS }
+enum class Screen { MAP, REPORT, FILTERS, HISTORY }
 
 /**
  * État de l'application (cf. cours : "décrire l'état séparément", f(état) = UI).
@@ -27,6 +27,7 @@ class AppState {
         private set
 
     val spots = mutableStateListOf<ParkingSpot>()
+    val history = mutableStateListOf<HistoryEntry>()
 
     // Position GPS (simulée) de l'utilisateur et zone consultée (peut être une adresse recherchée)
     var userPlace by mutableStateOf(MapData.landmarks.first())
@@ -37,6 +38,7 @@ class AppState {
     // Caméra de la carte
     var mapCenter by mutableStateOf(userPlace.position)
     var zoom by mutableStateOf(0.5f)           // pixels par mètre
+
     var filters by mutableStateOf(SpotFilters())
     var selectedId by mutableStateOf<Long?>(null)
 
@@ -49,6 +51,7 @@ class AppState {
 
     init {
         loadDemoSpots()
+        history.addAll(HistoryStore.load())
     }
 
     // ------------------------------------------------------------------ données
@@ -207,13 +210,48 @@ class AppState {
         mapCenter = place.position
         selectedId = null
         suggestionsOpen = false
+        addHistory(place.title, filters)
     }
+
     // ------------------------------------------------------------------ filtres
 
     fun applyFilters(newFilters: SpotFilters) {
         filters = newFilters
+        addHistory(zoneLabel, newFilters)
         screen = Screen.MAP
         message = "Filtres appliqués"
+    }
+
+    // ------------------------------------------------------------------ historique
+
+    fun replay(entry: HistoryEntry) {
+        filters = entry.filters
+        val place = if (entry.title == MY_POSITION) null else MapData.findPlace(entry.title.removeSuffix(", Brest"))
+        if (place == null) {
+            recenter()
+            addHistory(MY_POSITION, filters)
+        } else {
+            goToPlace(place)
+        }
+        screen = Screen.MAP
+        message = "Recherche relancée"
+    }
+
+    private fun addHistory(title: String, f: SpotFilters) {
+        history.removeAll { it.title == title && it.filters == f }
+        history.add(0, HistoryEntry(System.currentTimeMillis(), title, f))
+        while (history.size > 50) history.removeAt(history.lastIndex)
+        HistoryStore.save(history)
+    }
+
+    fun deleteHistory(entry: HistoryEntry) {
+        history.remove(entry)
+        HistoryStore.save(history)
+    }
+
+    fun clearHistory() {
+        history.clear()
+        HistoryStore.save(history)
     }
 
 }
