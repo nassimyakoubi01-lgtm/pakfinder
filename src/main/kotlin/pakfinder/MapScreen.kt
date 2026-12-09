@@ -70,7 +70,7 @@ fun MapScreen(state: AppState) {
         Column(Modifier.align(Alignment.TopCenter).padding(12.dp).fillMaxWidth()) {
             SearchBar(state)
             if (state.suggestionsOpen) Suggestions(state)
-            if (state.zoneLabel != MY_POSITION) ZoneChip(state)
+            if (state.filters.isActive || state.zoneLabel != MY_POSITION) ZoneChip(state)
         }
 
         // Boutons zoom et recentrage
@@ -132,6 +132,12 @@ private fun SearchBar(state: AppState) {
                 ),
                 modifier = Modifier.weight(1f)
             )
+            IconButton(onClick = { state.screen = Screen.FILTERS }) {
+                Icon(
+                    Icons.Filled.Tune, contentDescription = "Filtres",
+                    tint = if (state.filters.isActive) Palette.Blue else Color.Black
+                )
+            }
         }
     }
 }
@@ -160,14 +166,14 @@ private fun ZoneChip(state: AppState) {
     Surface(shape = RoundedCornerShape(50), color = Palette.Dark, modifier = Modifier.padding(top = 8.dp)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                state.zoneLabel,
+                "${state.zoneLabel} · ${state.filters.summary()}",
                 color = Color.White, fontSize = 13.sp
             )
             Spacer(Modifier.width(6.dp))
             Icon(
                 Icons.Filled.Close, contentDescription = "Réinitialiser",
                 tint = Color.White,
-                modifier = Modifier.size(16.dp).clickable { state.recenter() }
+                modifier = Modifier.size(16.dp).clickable { state.filters = SpotFilters(); state.recenter() }
             )
         }
     }
@@ -273,7 +279,7 @@ private fun DrawScope.drawLandmarks(state: AppState) {
 
 private fun DrawScope.drawZone(state: AppState) {
     val p = state.toScreen(state.zoneCenter, size)
-    val radius = DEFAULT_DISTANCE * state.zoom
+    val radius = state.filters.maxDistance * state.zoom
     drawCircle(Palette.Blue.copy(alpha = 0.07f), radius = radius, center = p)
     drawCircle(Palette.Blue.copy(alpha = 0.35f), radius = radius, center = p, style = Stroke(width = 2f))
 }

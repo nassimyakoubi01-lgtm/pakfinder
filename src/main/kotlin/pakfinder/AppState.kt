@@ -13,7 +13,7 @@ const val TAP_RADIUS = 28f
 const val MIN_ZOOM = 0.15f
 const val MAX_ZOOM = 2.0f
 
-enum class Screen { MAP, REPORT }
+enum class Screen { MAP, REPORT, FILTERS }
 
 /**
  * État de l'application (cf. cours : "décrire l'état séparément", f(état) = UI).
@@ -37,7 +37,7 @@ class AppState {
     // Caméra de la carte
     var mapCenter by mutableStateOf(userPlace.position)
     var zoom by mutableStateOf(0.5f)           // pixels par mètre
-
+    var filters by mutableStateOf(SpotFilters())
     var selectedId by mutableStateOf<Long?>(null)
 
     var query by mutableStateOf("")
@@ -54,7 +54,7 @@ class AppState {
     // ------------------------------------------------------------------ données
 
     fun visibleSpots(): List<ParkingSpot> =
-        spots.filter { !it.isExpired(now) }
+        spots.filter { !it.isExpired(now) && filters.matches(it, zoneCenter, now) }
 
     fun selectedSpot(): ParkingSpot? = spots.firstOrNull { it.id == selectedId }
 
@@ -115,6 +115,10 @@ class AppState {
         ratedIds = ratedIds + spot.id        // on ne vote pas pour sa propre place
         recenter()
         var text = "Place signalée, merci !"
+        if (!filters.matches(spot, zoneCenter, t)) {
+            filters = SpotFilters()
+            text = "Place signalée (filtres réinitialisés pour l'afficher)"
+        }
         selectedId = spot.id
         screen = Screen.MAP
         message = text
@@ -203,6 +207,13 @@ class AppState {
         mapCenter = place.position
         selectedId = null
         suggestionsOpen = false
+    }
+    // ------------------------------------------------------------------ filtres
+
+    fun applyFilters(newFilters: SpotFilters) {
+        filters = newFilters
+        screen = Screen.MAP
+        message = "Filtres appliqués"
     }
 
 }
