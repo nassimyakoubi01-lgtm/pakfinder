@@ -54,6 +54,7 @@ fun App(state: AppState = remember { AppState() }) {
                 when (state.screen) {
                     Screen.MAP -> MapScreen(state)
                     Screen.REPORT -> ReportScreen(state)
+                    Screen.FILTERS -> FiltersScreen(state)
                 }
             }
         }
