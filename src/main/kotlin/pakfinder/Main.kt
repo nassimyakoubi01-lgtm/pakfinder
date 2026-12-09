@@ -31,6 +31,14 @@ fun App(state: AppState = remember { AppState() }) {
     PakTheme {
         val scaffoldState = rememberScaffoldState()
 
+        // Horloge : met à jour les couleurs de fraîcheur et fait expirer les signalements.
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(5_000)
+                state.tick()
+            }
+        }
+
         // Messages courts (Snackbar) émis par l'état.
         LaunchedEffect(state.message) {
             state.message?.let {
@@ -45,6 +53,7 @@ fun App(state: AppState = remember { AppState() }) {
             Box(Modifier.fillMaxSize().padding(padding)) {
                 when (state.screen) {
                     Screen.MAP -> MapScreen(state)
+                    Screen.REPORT -> ReportScreen(state)
                 }
             }
         }
@@ -61,7 +70,7 @@ fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
         title = "PakFinder",
-        state = rememberWindowState(size = DpSize(430.dp, 860.dp))
+        state = rememberWindowState(size = DpSize(430.dp, 720.dp))
     ) {
         App()
     }

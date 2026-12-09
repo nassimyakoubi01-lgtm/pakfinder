@@ -92,6 +92,7 @@ fun MapScreen(state: AppState) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             state.selectedSpot()?.let { SpotCard(it, state) }
+            DarkButton("+ Signaler une place", Modifier.fillMaxWidth()) { state.screen = Screen.REPORT }
         }
     }
 }
@@ -189,6 +190,7 @@ private fun Legend(modifier: Modifier) {
 
 @Composable
 private fun SpotCard(spot: ParkingSpot, state: AppState) {
+    val rated = state.hasRated(spot.id)
     Surface(shape = RoundedCornerShape(14.dp), elevation = 6.dp, color = Color.White) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -209,6 +211,23 @@ private fun SpotCard(spot: ParkingSpot, state: AppState) {
                 color = Palette.Muted, fontSize = 13.sp
             )
             if (spot.note.isNotBlank()) Text("« ${spot.note} »", fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            Text(
+                "${spot.confirmations} confirmation(s) · ${spot.occupiedVotes} signalement(s) « occupée »",
+                color = Palette.Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { state.confirm(spot.id) }, enabled = !rated,
+                    colors = ButtonDefaults.buttonColors(backgroundColor = Palette.GreenText, contentColor = Color.White),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Confirmer") }
+                OutlinedButton(
+                    onClick = { state.markOccupied(spot.id) }, enabled = !rated,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Occupée", color = if (rated) Palette.Muted else Palette.Red) }
+            }
+            if (rated) Text("Vous avez déjà donné votre avis sur cette place.", fontSize = 11.sp, color = Palette.Muted, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
