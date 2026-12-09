@@ -47,7 +47,7 @@ fun App(state: AppState = remember { AppState() }) {
             }
         }
 
-        val inMain = state.screen == Screen.MAP || state.screen == Screen.HISTORY
+        val inMain = state.screen == Screen.MAP || state.screen == Screen.HISTORY || state.screen == Screen.SETTINGS
         Scaffold(
             scaffoldState = scaffoldState,
             bottomBar = { if (inMain) NavBar(state) }
@@ -58,6 +58,7 @@ fun App(state: AppState = remember { AppState() }) {
                     Screen.REPORT -> ReportScreen(state)
                     Screen.FILTERS -> FiltersScreen(state)
                     Screen.HISTORY -> HistoryScreen(state)
+                    Screen.SETTINGS -> SettingsScreen(state)
                 }
             }
         }
@@ -79,6 +80,13 @@ private fun NavBar(state: AppState) {
             onClick = { state.screen = Screen.HISTORY },
             icon = { Icon(Icons.Filled.History, contentDescription = null) },
             label = { Text("Historique") },
+            selectedContentColor = Palette.Blue
+        )
+        BottomNavigationItem(
+            selected = state.screen == Screen.SETTINGS,
+            onClick = { state.screen = Screen.SETTINGS },
+            icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+            label = { Text("Réglages") },
             selectedContentColor = Palette.Blue
         )
     }

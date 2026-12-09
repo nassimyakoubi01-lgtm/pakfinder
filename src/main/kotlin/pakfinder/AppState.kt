@@ -13,7 +13,7 @@ const val TAP_RADIUS = 28f
 const val MIN_ZOOM = 0.15f
 const val MAX_ZOOM = 2.0f
 
-enum class Screen { MAP, REPORT, FILTERS, HISTORY }
+enum class Screen { MAP, REPORT, FILTERS, HISTORY, SETTINGS }
 
 /**
  * État de l'application (cf. cours : "décrire l'état séparément", f(état) = UI).
@@ -254,4 +254,11 @@ class AppState {
         HistoryStore.save(history)
     }
 
+    // ------------------------------------------------------------------ réglages
+
+    fun changeUserPlace(place: Place) {
+        userPlace = place
+        recenter()
+        message = "Position simulée : ${place.name}"
+    }
 }
