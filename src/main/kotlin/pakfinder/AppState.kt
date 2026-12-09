@@ -13,7 +13,7 @@ const val TAP_RADIUS = 28f
 const val MIN_ZOOM = 0.15f
 const val MAX_ZOOM = 2.0f
 
-enum class Screen { MAP }
+enum class Screen { MAP, REPORT }
 
 /**
  * État de l'application (cf. cours : "décrire l'état séparément", f(état) = UI).
@@ -44,6 +44,7 @@ class AppState {
     var suggestionsOpen by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
 
+    private var ratedIds by mutableStateOf(emptySet<Long>())
     private var nextId = 1L
 
     init {
@@ -57,11 +58,21 @@ class AppState {
 
     fun selectedSpot(): ParkingSpot? = spots.firstOrNull { it.id == selectedId }
 
+    fun hasRated(id: Long): Boolean = id in ratedIds
+
+    /** Appelée toutes les quelques secondes : met l'heure à jour et supprime les signalements expirés. */
+    fun tick() {
+        now = System.currentTimeMillis()
+        spots.removeAll { it.isExpired(now) }
+        if (selectedId != null && spots.none { it.id == selectedId }) selectedId = null
+    }
+
     fun loadDemoSpots() {
         val t = System.currentTimeMillis()
         now = t
         spots.clear()
         selectedId = null
+        ratedIds = emptySet()
 
         fun seed(
             x: Double, y: Double, type: SpotType, category: SpotCategory, ageMin: Int,
@@ -88,6 +99,52 @@ class AppState {
         // Autour du port de commerce
         seed(742.0, -480.0, SpotType.PAID, SpotCategory.STANDARD, 2)
         seed(700.0, -506.0, SpotType.BLUE_ZONE, SpotCategory.STANDARD, 17)
+    }
+
+    // ------------------------------------------------------------------ signalements
+
+    fun report(type: SpotType, category: SpotCategory, note: String) {
+        val t = System.currentTimeMillis()
+        now = t
+        val position = userPosition
+        val spot = ParkingSpot(
+            id = nextId++, position = position, type = type, category = category, note = note,
+            address = MapData.nearestStreetName(position), reportedAt = t, lastSeenAt = t
+        )
+        spots.add(spot)
+        ratedIds = ratedIds + spot.id        // on ne vote pas pour sa propre place
+        recenter()
+        var text = "Place signalée, merci !"
+        selectedId = spot.id
+        screen = Screen.MAP
+        message = text
+    }
+
+    fun confirm(id: Long) {
+        val index = spots.indexOfFirst { it.id == id }
+        if (index < 0 || hasRated(id)) return
+        val t = System.currentTimeMillis()
+        now = t
+        val spot = spots[index]
+        spots[index] = spot.copy(confirmations = spot.confirmations + 1, lastSeenAt = t)
+        ratedIds = ratedIds + id
+        message = "Merci, place confirmée !"
+    }
+
+    fun markOccupied(id: Long) {
+        val index = spots.indexOfFirst { it.id == id }
+        if (index < 0 || hasRated(id)) return
+        val spot = spots[index]
+        val votes = spot.occupiedVotes + 1
+        ratedIds = ratedIds + id
+        if (votes >= OCCUPIED_THRESHOLD) {
+            spots.removeAt(index)
+            selectedId = null
+            message = "Place retirée de la carte"
+        } else {
+            spots[index] = spot.copy(occupiedVotes = votes)
+            message = "Merci, signalement pris en compte"
+        }
     }
 
     // ------------------------------------------------------------------ carte
